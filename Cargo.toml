@@ -1,0 +1,33 @@
+[package]
+name = "time-text"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Parse and format std::time::Duration (\"1h 30min\") and SystemTime (RFC 3339) as text; input-compatible with humantime 2.x, with built-in serde support"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/testgitorg-1/time-text"
+documentation = "https://docs.rs/time-text"
+readme = "README.md"
+keywords = ["duration", "rfc3339", "humantime", "parse", "serde"]
+categories = ["date-and-time", "parser-implementations", "value-formatting"]
+include = ["src/**", "Cargo.toml", "README.md", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+[features]
+## Format microseconds as "µs" instead of "us" (same as humantime's `mu` feature).
+mu = []
+## `time_text::serde` module: a replacement for the humantime-serde crate.
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { version = "1.0.100", optional = true, default-features = false, features = ["std"] }
+
+[dev-dependencies]
+# Reference implementations for the differential tests; never linked into the library.
+humantime = "=2.4.0"
+humantime-serde = "=1.1.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+
+[package.metadata.docs.rs]
+all-features = true
