@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-13)
 
 First release. Same API and behavior as humantime 2.4.0 and humantime-serde
 1.1.1 (verified by differential tests), except that formatting times before
