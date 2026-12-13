@@ -357,12 +357,13 @@ mod tests {
 
     #[test]
     fn format() {
-        let t = at(1_518_568_087, 123_456_789);
-        assert_eq!(format_rfc3339(t).to_string(), "2018-02-14T00:28:07.123456789Z");
+        // Nanoseconds are multiples of 100: Windows' SystemTime has 100ns resolution.
+        let t = at(1_518_568_087, 123_456_700);
+        assert_eq!(format_rfc3339(t).to_string(), "2018-02-14T00:28:07.123456700Z");
         assert_eq!(format_rfc3339_seconds(t).to_string(), "2018-02-14T00:28:07Z");
         assert_eq!(format_rfc3339_millis(t).to_string(), "2018-02-14T00:28:07.123Z");
         assert_eq!(format_rfc3339_micros(t).to_string(), "2018-02-14T00:28:07.123456Z");
-        assert_eq!(format_rfc3339_nanos(t).to_string(), "2018-02-14T00:28:07.123456789Z");
+        assert_eq!(format_rfc3339_nanos(t).to_string(), "2018-02-14T00:28:07.123456700Z");
         assert_eq!(format_rfc3339(at(0, 0)).to_string(), "1970-01-01T00:00:00Z");
         assert_eq!(
             format_rfc3339(at(253_402_300_799, 0)).to_string(),
@@ -374,12 +375,19 @@ mod tests {
     #[test]
     fn format_before_epoch() {
         // humantime 2.4 panics here.
-        let t = UNIX_EPOCH - Duration::new(1, 0);
+        let before = |secs: u64, nanos: u32| UNIX_EPOCH.checked_sub(Duration::new(secs, nanos));
+        let t = before(1, 0).unwrap();
         assert_eq!(format_rfc3339(t).to_string(), "1969-12-31T23:59:59Z");
-        let t = UNIX_EPOCH - Duration::new(0, 1);
-        assert_eq!(format_rfc3339(t).to_string(), "1969-12-31T23:59:59.999999999Z");
-        let t = UNIX_EPOCH - Duration::from_secs(SECS_YEAR_0_TO_EPOCH as u64);
-        assert_eq!(format_rfc3339(t).to_string(), "0000-01-01T00:00:00Z");
+        let t = before(0, 100).unwrap();
+        assert_eq!(format_rfc3339(t).to_string(), "1969-12-31T23:59:59.999999900Z");
+        let t = before(1, 500_000_000).unwrap();
+        assert_eq!(format_rfc3339_millis(t).to_string(), "1969-12-31T23:59:58.500Z");
+        let t = before(11_644_473_600, 0).unwrap(); // the earliest time on Windows
+        assert_eq!(format_rfc3339(t).to_string(), "1601-01-01T00:00:00Z");
+        // Not representable on every platform (Windows starts in 1601).
+        if let Some(t) = before(SECS_YEAR_0_TO_EPOCH as u64, 0) {
+            assert_eq!(format_rfc3339(t).to_string(), "0000-01-01T00:00:00Z");
+        }
     }
 
     #[test]
@@ -388,8 +396,11 @@ mod tests {
         let mut out = String::new();
         let late = UNIX_EPOCH + Duration::from_secs(SECS_EPOCH_TO_YEAR_10000 as u64);
         assert!(write!(out, "{}", format_rfc3339(late)).is_err());
-        let early = UNIX_EPOCH - Duration::new(SECS_YEAR_0_TO_EPOCH as u64, 1);
-        assert!(write!(out, "{}", format_rfc3339(early)).is_err());
+        if let Some(early) = UNIX_EPOCH.checked_sub(Duration::new(SECS_YEAR_0_TO_EPOCH as u64, 0)) {
+            if let Some(early) = early.checked_sub(Duration::from_secs(1)) {
+                assert!(write!(out, "{}", format_rfc3339(early)).is_err());
+            }
+        }
     }
 
     #[test]

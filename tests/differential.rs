@@ -30,8 +30,8 @@ impl Rng {
     fn below(&mut self, n: u64) -> u64 {
         self.next() % n
     }
-    fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
-        &items[self.below(items.len() as u64) as usize]
+    fn pick<T: Copy>(&mut self, items: &[T]) -> T {
+        items[self.below(items.len() as u64) as usize]
     }
     fn chance(&mut self, percent: u64) -> bool {
         self.below(100) < percent
@@ -120,13 +120,13 @@ fn duration_input(rng: &mut Rng) -> String {
     let mut s = String::new();
     if rng.chance(25) {
         for _ in 0..rng.below(14) {
-            s.push(*rng.pick(DURATION_CHARS));
+            s.push(rng.pick(DURATION_CHARS));
         }
         return s;
     }
     for i in 0..rng.below(5) + 1 {
         if i > 0 || rng.chance(10) {
-            s.push_str(rng.pick(&["", " ", "  ", "\t", "\u{3000}", "", ","]));
+            s.push_str(rng.pick::<&str>(&["", " ", "  ", "\t", "\u{3000}", "", ","]));
         }
         s.push_str(&number(rng));
         if rng.chance(30) {
@@ -144,7 +144,7 @@ fn duration_input(rng: &mut Rng) -> String {
         s.push_str(rng.pick(UNITS));
     }
     if rng.chance(10) {
-        s.push_str(rng.pick(&[" ", "!", " x", "5", "."]));
+        s.push_str(rng.pick::<&str>(&[" ", "!", " x", "5", "."]));
     }
     s
 }
@@ -303,7 +303,7 @@ fn timestamp_input(rng: &mut Rng) -> String {
     let hour = two(rng, 25);
     let minute = two(rng, 61);
     let second = two(rng, 62);
-    let sep = *rng.pick(&["T", "T", " ", "t", "_"]);
+    let sep = rng.pick::<&str>(&["T", "T", " ", "t", "_"]);
     let mut s = format!("{year}-{month}-{day}{sep}{hour}:{minute}:{second}");
     let frac_len = rng.below(14) as usize;
     let suffix = match rng.below(14) {
@@ -313,11 +313,11 @@ fn timestamp_input(rng: &mut Rng) -> String {
         4 => format!(".{}Z", digits(rng, frac_len)),
         5 => format!(".{}+00:00", digits(rng, frac_len % 12 + 1)),
         6 => format!(".{}", digits(rng, frac_len % 12)),
-        7 => (*rng.pick(&[
+        7 => (rng.pick::<&str>(&[
             "Zabc", "Z ", "ZZ", "+01:00", "-00:00", "z", "+00:0", "+00:000", "Zabcdef",
         ]))
         .into(),
-        8 => (*rng.pick(&[".Z", ".+00:00", ".1+99:99", ".1Z1", ".1x", ".1+00:00Z", ".+", ". "])).into(),
+        8 => (rng.pick::<&str>(&[".Z", ".+00:00", ".1+99:99", ".1Z1", ".1x", ".1+00:00Z", ".+", ". "])).into(),
         _ => "Z".into(),
     };
     s.push_str(&suffix);
@@ -325,7 +325,7 @@ fn timestamp_input(rng: &mut Rng) -> String {
         // Mutate one position with an arbitrary char (possibly multi-byte).
         let chars: Vec<char> = s.chars().collect();
         let at = rng.below(chars.len() as u64 + 1) as usize;
-        let c = *rng.pick(&['0', '9', 'T', 'Z', ' ', '-', ':', '.', '+', 'é', '日', 'a', '\u{0}']);
+        let c = rng.pick(&['0', '9', 'T', 'Z', ' ', '-', ':', '.', '+', 'é', '日', 'a', '\u{0}']);
         let mut out: String = chars[..at.min(chars.len())].iter().collect();
         out.push(c);
         if rng.chance(50) && at < chars.len() {
